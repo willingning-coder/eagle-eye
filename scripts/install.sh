@@ -1,24 +1,27 @@
 #!/bin/bash
-# Install eagle-eye as a Hermes plugin (zero core modification)
+# Install eagle-eye as a Hermes plugin (zero core modification).
+# Installs to $HERMES_HOME/plugins/eagle-eye/ — never touches $HERMES_HOME/hermes-agent/agent/.
 set -e
 
 HERMES_HOME="${HERMES_HOME:-$HOME/.hermes}"
-PLUGIN_DIR="$HERMES_HOME/hermes-agent/plugins/eagle-eye"
-AGENT_DIR="$HERMES_HOME/hermes-agent/agent"
+# User-plugin dir (preferred). Fall back to bundled plugin dir for Nix/pkg installs.
+if [ -d "$HERMES_HOME/plugins" ] || mkdir -p "$HERMES_HOME/plugins" 2>/dev/null; then
+    PLUGIN_DIR="$HERMES_HOME/plugins/eagle-eye"
+else
+    PLUGIN_DIR="$HERMES_HOME/hermes-agent/plugins/eagle-eye"
+fi
 SRC_DIR="$(dirname "$0")/../src"
 
 echo "🦅 Installing Eagle Eye skill retriever..."
 
-# 1. Copy retrieval engine + synonym dictionary to agent/
-cp "$SRC_DIR/skill_retriever.py" "$AGENT_DIR/"
-cp "$SRC_DIR/skill_synonyms.yaml" "$AGENT_DIR/"
-
-# 2. Create plugin directory and copy plugin + manifest
+# 1. Create plugin directory and copy ALL files into it (no core touch).
 mkdir -p "$PLUGIN_DIR"
-cp "$SRC_DIR/plugin.py" "$PLUGIN_DIR/__init__.py"
-cp "$SRC_DIR/plugin.yaml" "$PLUGIN_DIR/plugin.yaml"
+cp "$SRC_DIR/__init__.py"          "$PLUGIN_DIR/__init__.py"
+cp "$SRC_DIR/skill_retriever.py"  "$PLUGIN_DIR/skill_retriever.py"
+cp "$SRC_DIR/skill_synonyms.yaml" "$PLUGIN_DIR/skill_synonyms.yaml"
+cp "$SRC_DIR/plugin.yaml"         "$PLUGIN_DIR/plugin.yaml"
 
-# 3. Enable plugin in config (if not already)
+# 2. Enable plugin in config (if not already).
 CONFIG="$HERMES_HOME/config.yaml"
 if ! grep -q "eagle-eye" "$CONFIG" 2>/dev/null; then
     python3 -c "
@@ -39,7 +42,7 @@ else
     echo "  ℹ️  Plugin already enabled in config.yaml"
 fi
 
-# 4. Install dependencies
+# 3. Install dependencies.
 echo ""
 echo "Checking dependencies..."
 VENV_PIP="$HERMES_HOME/hermes-agent/venv/bin/pip"

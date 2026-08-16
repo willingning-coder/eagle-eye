@@ -42,7 +42,19 @@ def _on_pre_llm_call(*, user_message: str = "", **_kwargs) -> dict | None:
         return None
 
     try:
-        from agent.skill_retriever import get_skill_retriever
+        try:
+        from agent.skill_retriever import get_skill_retriever  # bundled install
+    except ImportError:
+        # User-installed variant: load sibling module from the plugin dir
+        from pathlib import Path as _P
+        import importlib.util as _iu
+        _here = _P(__file__).parent
+        _spec = _iu.spec_from_file_location(
+            "skill_retriever_local", _here / "skill_retriever.py"
+        )
+        _mod = _iu.module_from_spec(_spec)
+        _spec.loader.exec_module(_mod)
+        get_skill_retriever = _mod.get_skill_retriever
 
         retriever = get_skill_retriever()
         result = retriever.retrieve_detailed(user_message)

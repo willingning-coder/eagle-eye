@@ -74,12 +74,18 @@ python scripts/generate_config.py
 #    - Edit src/skill_synonyms.yaml
 #    (See PROMPTS.md for LLM-assisted generation)
 
-# 4. Install
+# 4. Install (writes only to ~/.hermes/plugins/eagle-eye/, never to the bundled agent/ dir)
 bash scripts/install.sh
 
 # 5. Restart Hermes
 hermes gateway restart
 ```
+
+> **Install path:** eagle-eye installs into `$HERMES_HOME/plugins/eagle-eye/` (user plugin dir). The plugin's
+> sibling files (`skill_retriever.py`, `skill_synonyms.yaml`) stay alongside `__init__.py` and are loaded via
+> a sibling import — **the bundled `~/.hermes/hermes-agent/agent/` tree is not modified**. If you installed
+> eagle-eye inside the bundled `hermes-agent/plugins/` directory (Nix/pkg layout) the bundled import path is
+> tried first.
 
 ## Customization
 
